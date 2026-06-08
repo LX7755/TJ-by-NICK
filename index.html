@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EdgeLog">
+<meta name="theme-color" content="#378ADD">
+<title>EdgeLog — Trading Journal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+  :root {
+    --blue: #378ADD;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --red: #E24B4A;
+    --red-bg: #FCEBEB;
+    --red-text: #791F1F;
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface2: #f0f0f2;
+    --border: rgba(0,0,0,0.1);
+    --text: #1a1a1a;
+    --text2: #6e6e73;
+    --text3: #aeaeb2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --surface2: #2c2c2e;
+      --border: rgba(255,255,255,0.1);
+      --text: #f5f5f7;
+      --text2: #aeaeb2;
+      --text3: #636366;
+      --green-bg: #0d2e1f;
+      --green-text: #9FE1CB;
+      --red-bg: #2d1414;
+      --red-text: #F09595;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; color: var(--text); overflow: hidden; }
+
+  .app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
+
+  /* Header */
+  .header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .header-title { font-size: 17px; font-weight: 600; }
+  .header-sub { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .btn-add { background: var(--blue); color: #fff; border: none; border-radius: 20px; padding: 8px 16px; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .page { display: none; padding: 16px; padding-bottom: calc(80px + var(--safe-bottom)); }
+  .page.active { display: block; }
+
+  /* Bottom nav */
+  .bottom-nav { background: var(--surface); border-top: 0.5px solid var(--border); display: flex; padding-bottom: var(--safe-bottom); flex-shrink: 0; }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; cursor: pointer; color: var(--text3); font-size: 10px; gap: 3px; border: none; background: none; }
+  .nav-item i { font-size: 22px; }
+  .nav-item.active { color: var(--blue); }
+  .nav-item.active i { font-size: 22px; }
+
+  /* Stats grid */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border-radius: var(--radius); padding: 14px; }
+  .stat-label { font-size: 11px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+  .stat-val { font-size: 24px; font-weight: 600; }
+  .stat-val.g { color: var(--green); }
+  .stat-val.r { color: var(--red); }
+
+  /* Section */
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; margin-top: 4px; }
+
+  /* Trade cards */
+  .trade-card { background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .trade-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .trade-symbol { font-size: 16px; font-weight: 600; }
+  .trade-pnl { font-size: 16px; font-weight: 600; }
+  .trade-pnl.g { color: var(--green); }
+  .trade-pnl.r { color: var(--red); }
+  .trade-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+  .badge.long { background: var(--green-bg); color: var(--green-text); }
+  .badge.short { background: var(--red-bg); color: var(--red-text); }
+  .badge.win { background: var(--green-bg); color: var(--green-text); }
+  .badge.loss { background: var(--red-bg); color: var(--red-text); }
+  .trade-date { font-size: 12px; color: var(--text3); }
+  .trade-setup { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 16px; color: var(--text2); }
+  .empty i { font-size: 40px; color: var(--text3); display: block; margin-bottom: 12px; }
+  .empty p { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .empty small { font-size: 13px; color: var(--text3); }
+
+  /* Calendar */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cal-header span { font-size: 17px; font-weight: 600; }
+  .cal-nav-btn { background: var(--surface2); border: none; border-radius: 8px; width: 32px; height: 32px; font-size: 18px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .cal-month-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .cal-stat { background: var(--surface); border-radius: var(--radius-sm); padding: 10px; text-align: center; }
+  .cal-stat-val { font-size: 18px; font-weight: 600; }
+  .cal-stat-val.g { color: var(--green); }
+  .cal-stat-val.r { color: var(--red); }
+  .cal-stat-label { font-size: 10px; color: var(--text2); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .cal-grid { background: var(--surface); border-radius: var(--radius); padding: 12px; }
+  .cal-dow-row { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 6px; }
+  .cal-dow { font-size: 11px; color: var(--text3); text-align: center; font-weight: 500; padding: 4px 0; }
+  .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day { min-height: 52px; border-radius: 8px; padding: 4px 3px; background: var(--surface2); }
+  .cal-day.empty { background: transparent; }
+  .cal-day.today { outline: 2px solid var(--blue); outline-offset: -1px; }
+  .cal-day.pos { background: var(--green-bg); }
+  .cal-day.neg { background: var(--red-bg); }
+  .cal-day .dn { font-size: 11px; color: var(--text2); font-weight: 500; }
+  .cal-day.pos .dn { color: var(--green-text); }
+  .cal-day.neg .dn { color: var(--red-text); }
+  .cal-day .dp { font-size: 10px; font-weight: 600; margin-top: 2px; line-height: 1.2; }
+  .cal-day.pos .dp { color: var(--green-text); }
+  .cal-day.neg .dp { color: var(--red-text); }
+  .cal-day .dt { font-size: 9px; color: var(--text3); margin-top: 1px; }
+
+  /* Analytics */
+  .analytics-section { background: var(--surface); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  .analytics-section h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .analytics-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+  .analytics-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .analytics-row-label { color: var(--text); }
+  .analytics-row-vals { display: flex; gap: 12px; }
+  .analytics-row-val { text-align: right; }
+  .analytics-row-val small { display: block; font-size: 10px; color: var(--text3); }
+
+  /* AI Chat */
+  .ai-page { display: none; flex-direction: column; height: 100%; }
+  .ai-page.active { display: flex; }
+  .ai-messages { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; padding-bottom: 8px; display: flex; flex-direction: column; gap: 10px; }
+  .ai-bubble { max-width: 85%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.5; }
+  .ai-bubble.assistant { background: var(--surface); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .ai-bubble.user { background: var(--blue); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .ai-input-bar { background: var(--surface); border-top: 0.5px solid var(--border); padding: 10px 16px; padding-bottom: calc(10px + var(--safe-bottom)); display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .ai-input-bar input { flex: 1; background: var(--surface2); border: none; border-radius: 20px; padding: 10px 14px; font-size: 14px; color: var(--text); outline: none; font-family: inherit; }
+  .ai-send { background: var(--blue); border: none; border-radius: 50%; width: 36px; height: 36px; color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ai-suggestions { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 16px 12px; }
+  .ai-suggestion { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: var(--text2); white-space: nowrap; }
+
+  /* Modal / Sheet */
+  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; }
+  .sheet-overlay.hidden { display: none; }
+  .sheet { background: var(--surface); border-radius: 20px 20px 0 0; padding: 16px; padding-bottom: calc(24px + var(--safe-bottom)); max-height: 90vh; overflow-y: auto; }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+  .sheet h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; background: var(--surface2); border: none; border-radius: var(--radius-sm);
+    padding: 11px 12px; font-size: 15px; color: var(--text); font-family: inherit; outline: none;
+    -webkit-appearance: none;
+  }
+  .form-group textarea { resize: none; min-height: 72px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sheet-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .sheet-actions button { flex: 1; padding: 14px; border-radius: var(--radius); border: none; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .btn-cancel { background: var(--surface2); color: var(--text); }
+  .btn-save { background: var(--blue); color: #fff; }
+
+  .loading-dot::after { content: '...'; animation: ldot 1s infinite; }
+  @keyframes ldot { 0%,100%{content:'.'} 50%{content:'...'} }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="header-title" id="page-title">📈 EdgeLog</div>
+      <div class="header-sub" id="page-sub">Trading Journal</div>
+    </div>
+    <button class="btn-add" onclick="openSheet()"><i class="ti ti-plus"></i> Log trade</button>
+  </div>
+
+  <div class="content" id="content-area">
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total trades</div><div class="stat-val" id="s-total">0</div></div>
+        <div class="stat-card"><div class="stat-label">Win rate</div><div class="stat-val" id="s-wr">—</div></div>
+        <div class="stat-card"><div class="stat-label">Total P&amp;L</div><div class="stat-val" id="s-pnl">$0</div></div>
+        <div class="stat-card"><div class="stat-label">Avg R:R</div><div class="stat-val" id="s-rr">—</div></div>
+      </div>
+      <div class="section-title">Recent trades</div>
+      <div id="recent-trades"></div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="page" id="page-calendar">
+      <div class="cal-header">
+        <button class="cal-nav-btn" onclick="calPrev()"><i class="ti ti-chevron-left"></i></button>
+        <span id="cal-label"></span>
+        <button class="cal-nav-btn" onclick="calNext()"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="cal-month-stats">
+        <div class="cal-stat"><div class="cal-stat-val" id="cal-pnl">$0</div><div class="cal-stat-label">Month P&amp;L</div></div>
+        <div class="cal-stat"><div class="cal-stat-val" id="cal-days">0</div><div class="cal-stat-label">Trading days</div></div>
+        <div class="cal-stat"><div class="cal-stat-val g" id="cal-wins">0</div><div class="cal-stat-label">Win days</div></div>
+      </div>
+      <div class="cal-grid">
+        <div class="cal-dow-row" id="cal-dow"></div>
+        <div class="cal-days" id="cal-days-grid"></div>
+      </div>
+    </div>
+
+    <!-- Trades -->
+    <div class="page" id="page-trades">
+      <div id="all-trades"></div>
+    </div>
+
+    <!-- Analytics -->
+    <div class="page" id="page-analytics">
+      <div id="analytics-content"></div>
+    </div>
+
+    <!-- AI — special layout -->
+    <div class="page ai-page" id="page-ai">
+      <div class="ai-messages" id="ai-messages"></div>
+      <div class="ai-suggestions" id="ai-suggestions"></div>
+      <div class="ai-input-bar">
+        <input type="text" id="ai-input" placeholder="Ask your trading coach…" onkeydown="if(event.key==='Enter')sendAI()">
+        <button class="ai-send" onclick="sendAI()" aria-label="Send"><i class="ti ti-send"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="goTo('dashboard')" id="nav-dashboard">
+      <i class="ti ti-layout-dashboard"></i><span>Home</span>
+    </button>
+    <button class="nav-item" onclick="goTo('calendar')" id="nav-calendar">
+      <i class="ti ti-calendar"></i><span>Calendar</span>
+    </button>
+    <button class="nav-item" onclick="goTo('trades')" id="nav-trades">
+      <i class="ti ti-list"></i><span>Trades</span>
+    </button>
+    <button class="nav-item" onclick="goTo('analytics')" id="nav-analytics">
+      <i class="ti ti-chart-bar"></i><span>Analytics</span>
+    </button>
+    <button class="nav-item" onclick="goTo('ai')" id="nav-ai">
+      <i class="ti ti-robot"></i><span>AI Coach</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Add Trade Sheet -->
+<div class="sheet-overlay hidden" id="sheet-overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>Log a trade</h3>
+    <div class="form-row-2">
+      <div class="form-group"><label>Symbol</label><input type="text" id="f-sym" placeholder="AAPL, BTC…" autocomplete="off"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="f-date"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Direction</label>
+        <select id="f-dir"><option>Long</option><option>Short</option></select>
+      </div>
+      <div class="form-group"><label>Market</label>
+        <select id="f-mkt"><option>Stocks</option><option>Forex</option><option>Crypto</option><option>Futures</option><option>Options</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Entry price</label><input type="number" id="f-en" placeholder="0.00" step="any" inputmode="decimal"></div>
+      <div class="form-group"><label>Exit price</label><input type="number" id="f-ex" placeholder="0.00" step="any" inputmode="decimal"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-group"><label>Size / Qty</label><input type="number" id="f-sz" placeholder="1" step="any" inputmode="decimal"></div>
+      <div class="form-group"><label>Risk:Reward</label><input type="number" id="f-rr" placeholder="2.0" step="0.1" inputmode="decimal"></div>
+    </div>
+    <div class="form-group"><label>Setup / Strategy</label><input type="text" id="f-setup" placeholder="Breakout, VWAP, trend follow…" autocomplete="off"></div>
+    <div class="form-group"><label>Emotions</label>
+      <select id="f-emo">
+        <option value="">— select —</option>
+        <option>Calm &amp; focused</option><option>Confident</option><option>Anxious</option>
+        <option>FOMO</option><option>Revenge trading</option><option>Bored</option><option>Overconfident</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="f-notes" placeholder="What happened? What to improve?"></textarea></div>
+    <div class="sheet-actions">
+      <button class="btn-cancel" onclick="closeSheet()">Cancel</button>
+      <button class="btn-save" onclick="saveTrade()">Save trade</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const now = new Date();
+let trades = JSON.parse(localStorage.getItem('edgelog-trades') || '[]');
+let calYear = now.getFullYear(), calMonth = now.getMonth();
+let aiHistory = [], aiInitialized = false;
+let currentPage = 'dashboard';
+
+function save() { localStorage.setItem('edgelog-trades', JSON.stringify(trades)); }
+
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.getElementById('nav-' + page).classList.add('active');
+  currentPage = page;
+  const titles = { dashboard: ['📈 EdgeLog', 'Trading Journal'], calendar: ['Calendar', 'P&L by day'], trades: ['Trade Log', 'All trades'], analytics: ['Analytics', 'Performance breakdown'], ai: ['AI Coach', 'Your trading mentor'] };
+  document.getElementById('page-title').textContent = titles[page][0];
+  document.getElementById('page-sub').textContent = titles[page][1];
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'calendar') renderCalendar();
+  if (page === 'trades') renderTrades();
+  if (page === 'analytics') renderAnalytics();
+  if (page === 'ai') initAI();
+}
+
+function openSheet() {
+  document.getElementById('f-date').value = now.toISOString().split('T')[0];
+  document.getElementById('sheet-overlay').classList.remove('hidden');
+}
+function closeSheet() { document.getElementById('sheet-overlay').classList.add('hidden'); }
+
+function saveTrade() {
+  const en = parseFloat(document.getElementById('f-en').value);
+  const ex = parseFloat(document.getElementById('f-ex').value);
+  const sz = parseFloat(document.getElementById('f-sz').value) || 1;
+  const dir = document.getElementById('f-dir').value;
+  let pnl = 0;
+  if (!isNaN(en) && !isNaN(ex)) pnl = dir === 'Long' ? (ex - en) * sz : (en - ex) * sz;
+  trades.unshift({
+    id: Date.now(),
+    symbol: document.getElementById('f-sym').value || '?',
+    date: document.getElementById('f-date').value,
+    direction: dir,
+    market: document.getElementById('f-mkt').value,
+    entry: en, exit: ex, size: sz,
+    rr: parseFloat(document.getElementById('f-rr').value) || null,
+    setup: document.getElementById('f-setup').value,
+    emotion: document.getElementById('f-emo').value,
+    notes: document.getElementById('f-notes').value,
+    pnl: Math.round(pnl * 100) / 100,
+    result: pnl >= 0 ? 'Win' : 'Loss'
+  });
+  save();
+  ['f-sym','f-en','f-ex','f-sz','f-rr','f-setup','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-emo').value = '';
+  closeSheet();
+  if (currentPage === 'dashboard') renderDashboard();
+  if (currentPage === 'calendar') renderCalendar();
+  if (currentPage === 'trades') renderTrades();
+}
+
+function tradeCardHTML(t) {
+  return `<div class="trade-card">
+    <div class="trade-card-top">
+      <div class="trade-symbol">${t.symbol} <span class="badge ${t.direction.toLowerCase()}">${t.direction}</span></div>
+      <div class="trade-pnl ${t.pnl >= 0 ? 'g' : 'r'}">${t.pnl >= 0 ? '+' : ''}$${Math.abs(t.pnl).toFixed(2)}</div>
+    </div>
+    <div class="trade-meta">
+      <span class="trade-date">${t.date || '—'}</span>
+      <span class="badge ${t.result.toLowerCase()}">${t.result}</span>
+      ${t.market ? `<span style="font-size:11px;color:var(--text3)">${t.market}</span>` : ''}
+    </div>
+    ${t.setup ? `<div class="trade-setup">${t.setup}${t.emotion ? ' · ' + t.emotion : ''}</div>` : ''}
+  </div>`;
+}
+
+function renderDashboard() {
+  const total = trades.length;
+  const wins = trades.filter(t => t.result === 'Win').length;
+  const wr = total ? Math.round(wins / total * 100) : null;
+  const totalPnl = Math.round(trades.reduce((s, t) => s + (t.pnl || 0), 0) * 100) / 100;
+  const rrVals = trades.filter(t => t.rr).map(t => t.rr);
+  const avgRR = rrVals.length ? (rrVals.reduce((a, b) => a + b, 0) / rrVals.length).toFixed(1) : null;
+
+  document.getElementById('s-total').textContent = total;
+  const wrel = document.getElementById('s-wr');
+  wrel.textContent = wr !== null ? wr + '%' : '—';
+  wrel.className = 'stat-val' + (wr >= 50 ? ' g' : wr !== null ? ' r' : '');
+  const pel = document.getElementById('s-pnl');
+  pel.textContent = (totalPnl >= 0 ? '+' : '-') + '$' + Math.abs(totalPnl).toFixed(2);
+  pel.className = 'stat-val' + (totalPnl > 0 ? ' g' : totalPnl < 0 ? ' r' : '');
+  document.getElementById('s-rr').textContent = avgRR ? avgRR + 'R' : '—';
+
+  const el = document.getElementById('recent-trades');
+  if (!trades.length) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-chart-candle"></i><p>No trades yet</p><small>Tap "+ Log trade" to record your first trade</small></div>`;
+  } else {
+    el.innerHTML = trades.slice(0, 10).map(tradeCardHTML).join('');
+  }
+}
+
+function renderTrades() {
+  const el = document.getElementById('all-trades');
+  if (!trades.length) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-inbox"></i><p>No trades logged</p><small>Start logging to see your history</small></div>`;
+  } else {
+    el.innerHTML = trades.map(tradeCardHTML).join('');
+  }
+}
+
+function renderCalendar() {
+  document.getElementById('cal-label').textContent = MONTHS[calMonth] + ' ' + calYear;
+  const DAYS = ['S','M','T','W','T','F','S'];
+  document.getElementById('cal-dow').innerHTML = DAYS.map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+  const dayMap = {};
+  trades.forEach(t => {
+    if (!t.date) return;
+    const [y, m, d] = t.date.split('-').map(Number);
+    if (y === calYear && m - 1 === calMonth) {
+      if (!dayMap[d]) dayMap[d] = { pnl: 0, count: 0 };
+      dayMap[d].pnl = Math.round((dayMap[d].pnl + (t.pnl || 0)) * 100) / 100;
+      dayMap[d].count++;
+    }
+  });
+
+  let monthPnl = 0, tradingDays = 0, winDays = 0;
+  Object.values(dayMap).forEach(d => { monthPnl += d.pnl; tradingDays++; if (d.pnl > 0) winDays++; });
+  monthPnl = Math.round(monthPnl * 100) / 100;
+
+  const calPnlEl = document.getElementById('cal-pnl');
+  calPnlEl.textContent = (monthPnl >= 0 ? '+' : '-') + '$' + Math.abs(monthPnl).toFixed(0);
+  calPnlEl.className = 'cal-stat-val' + (monthPnl > 0 ? ' g' : monthPnl < 0 ? ' r' : '');
+  document.getElementById('cal-days').textContent = tradingDays;
+  document.getElementById('cal-wins').textContent = winDays;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const todayD = (now.getFullYear() === calYear && now.getMonth() === calMonth) ? now.getDate() : -1;
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const data = dayMap[d];
+    let cls = 'cal-day';
+    if (d === todayD) cls += ' today';
+    if (data) cls += data.pnl >= 0 ? ' pos' : ' neg';
+    const pnlStr = data ? `<div class="dp">${data.pnl >= 0 ? '+' : '-'}$${Math.abs(data.pnl).toFixed(0)}</div><div class="dt">${data.count}t</div>` : '';
+    html += `<div class="${cls}"><div class="dn">${d}</div>${pnlStr}</div>`;
+  }
+  document.getElementById('cal-days-grid').innerHTML = html;
+}
+
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); }
+
+function renderAnalytics() {
+  const el = document.getElementById('analytics-content');
+  if (trades.length < 2) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-chart-bar"></i><p>Not enough data</p><small>Log at least 2 trades to see analytics</small></div>`;
+    return;
+  }
+  const emotionMap = {}, setupMap = {};
+  trades.forEach(t => {
+    if (t.emotion) {
+      if (!emotionMap[t.emotion]) emotionMap[t.emotion] = { total: 0, wins: 0, pnl: 0 };
+      emotionMap[t.emotion].total++; if (t.result === 'Win') emotionMap[t.emotion].wins++; emotionMap[t.emotion].pnl += t.pnl;
+    }
+    const s = t.setup || 'Untagged';
+    if (!setupMap[s]) setupMap[s] = { total: 0, wins: 0, pnl: 0 };
+    setupMap[s].total++; if (t.result === 'Win') setupMap[s].wins++; setupMap[s].pnl += t.pnl;
+  });
+
+  const emoRows = Object.entries(emotionMap).sort((a, b) => b[1].pnl - a[1].pnl).map(([e, d]) => {
+    const wr = Math.round(d.wins / d.total * 100);
+    const pnl = Math.round(d.pnl * 100) / 100;
+    return `<div class="analytics-row">
+      <div class="analytics-row-label">${e}</div>
+      <div class="analytics-row-vals">
+        <div class="analytics-row-val" style="color:${wr >= 50 ? 'var(--green)' : 'var(--red)'}">${wr}%<small>win rate</small></div>
+        <div class="analytics-row-val" style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}">${pnl >= 0 ? '+' : '-'}$${Math.abs(pnl).toFixed(0)}<small>P&L</small></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const setupRows = Object.entries(setupMap).sort((a, b) => b[1].pnl - a[1].pnl).map(([s, d]) => {
+    const wr = Math.round(d.wins / d.total * 100);
+    const pnl = Math.round(d.pnl * 100) / 100;
+    return `<div class="analytics-row">
+      <div class="analytics-row-label">${s}</div>
+      <div class="analytics-row-vals">
+        <div class="analytics-row-val" style="color:${wr >= 50 ? 'var(--green)' : 'var(--red)'}">${wr}%<small>win rate</small></div>
+        <div class="analytics-row-val" style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}">${pnl >= 0 ? '+' : '-'}$${Math.abs(pnl).toFixed(0)}<small>P&L</small></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="analytics-section"><h3>By emotion</h3>${emoRows || '<p style="font-size:13px;color:var(--text3)">No emotion data yet</p>'}</div>
+    <div class="analytics-section"><h3>By setup</h3>${setupRows}</div>`;
+}
+
+function initAI() {
+  if (aiInitialized) return;
+  aiInitialized = true;
+  const suggestions = trades.length
+    ? ['What's my worst emotion?', 'Best performing setup?', 'How to improve my win rate?', 'Am I overtrading?']
+    : ['What should I track?', 'How to use this journal?', 'What makes a good trading setup?'];
+  document.getElementById('ai-suggestions').innerHTML = suggestions.map(s =>
+    `<button class="ai-suggestion" onclick="askSuggestion('${s}')">${s}</button>`
+  ).join('');
+  addAIBubble('assistant', trades.length === 0
+    ? "Hi! I'm your AI trading coach. Once you log some trades, I can analyze your patterns — emotions, setups, risk habits, and give you specific tips to improve."
+    : `You have ${trades.length} trade${trades.length > 1 ? 's' : ''} logged. Ask me anything about your performance, or tap one of the suggestions above.`);
+}
+
+function askSuggestion(q) {
+  document.getElementById('ai-suggestions').innerHTML = '';
+  document.getElementById('ai-input').value = q;
+  sendAI();
+}
+
+function addAIBubble(role, text) {
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = 'ai-bubble ' + role;
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+async function sendAI() {
+  const inp = document.getElementById('ai-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  addAIBubble('user', q);
+  const loading = addAIBubble('assistant', 'Thinking');
+  loading.className += ' loading-dot';
+
+  const summary = trades.length === 0 ? 'No trades logged yet.' :
+    `${trades.length} trades:\n` + trades.map(t =>
+      `${t.date}|${t.symbol}|${t.direction}|${t.market}|setup:${t.setup || 'none'}|emotion:${t.emotion || 'none'}|pnl:$${t.pnl}|${t.result}|rr:${t.rr || 'n/a'}`
+    ).join('\n');
+
+  aiHistory.push({ role: 'user', content: q });
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are an expert day trading coach inside a personal trading journal app. Analyze the trader's actual data and give direct, specific, actionable advice. Reference their real patterns. Keep responses concise (3-5 sentences). Be direct and practical.\n\nTRADE DATA:\n${summary}`,
+        messages: aiHistory
+      })
+    });
+    const data = await res.json();
+    const reply = data.content.map(c => c.text || '').join('');
+    loading.remove();
+    aiHistory.push({ role: 'assistant', content: reply });
+    addAIBubble('assistant', reply);
+  } catch (e) {
+    loading.remove();
+    addAIBubble('assistant', 'Something went wrong. Check your connection and try again.');
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+renderDashboard();
+renderCalendar();
+</script>
+</body>
+</html>
